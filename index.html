@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Editor de Permiso Digital | Acceso restringido</title>
+    <!-- jsPDF para generación confiable de PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #eef2f5;
+            font-family: 'Segoe UI', 'Roboto', 'Helvetica Neue', sans-serif;
+            padding: 20px 16px;
+            color: #1e2a3a;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* Contenedor principal */
+        .app-container {
+            max-width: 1300px;
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        /* Pantalla de login */
+        .login-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.75);
+            backdrop-filter: blur(4px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            transition: all 0.2s;
+        }
+        .login-card {
+            background: white;
+            border-radius: 24px;
+            width: 90%;
+            max-width: 380px;
+            padding: 28px 24px;
+            box-shadow: 0 20px 35px rgba(0,0,0,0.3);
+            border: 1px solid #cfdfed;
+            text-align: center;
+        }
+        .login-card h2 {
+            color: #1e4663;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+        .login-card p {
+            color: #5a6e7c;
+            font-size: 0.85rem;
+            margin-bottom: 24px;
+        }
+        .input-group {
+            margin-bottom: 18px;
+            text-align: left;
+        }
+        .input-group label {
+            display: block;
+            font-weight: 600;
+            font-size: 0.75rem;
+            color: #2c5a74;
+            margin-bottom: 5px;
+        }
+        .input-group input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #bdd4e2;
+            border-radius: 12px;
+            font-size: 0.9rem;
+            background: #fefefe;
+        }
+        .login-btn {
+            background: #2c6e9e;
+            color: white;
+            border: none;
+            width: 100%;
+            padding: 12px;
+            border-radius: 40px;
+            font-weight: bold;
+            font-size: 1rem;
+            margin-top: 8px;
+            cursor: pointer;
+        }
+        .error-msg {
+            background: #ffecf0;
+            color: #b00020;
+            padding: 8px;
+            border-radius: 40px;
+            font-size: 0.75rem;
+            margin-top: 12px;
+        }
+        /* header */
+        .header {
+            text-align: center;
+            margin-bottom: 28px;
+            border-bottom: 2px solid #b0c4de;
+            padding-bottom: 12px;
+        }
+        .header h1 {
+            font-size: 1.8rem;
+            font-weight: 600;
+            color: #0b3b5f;
+        }
+        .header p {
+            font-size: 0.85rem;
+            color: #2c4c6e;
+        }
+        .dashboard {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 24px;
+            justify-content: center;
+        }
+        .controls-panel {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            padding: 20px;
+            width: 360px;
+            border: 1px solid #cfdfed;
+            flex-shrink: 0;
+        }
+        .folio-counter {
+            background: #eef2fa;
+            border-radius: 60px;
+            padding: 12px 16px;
+            margin-bottom: 20px;
+            text-align: center;
+            border-left: 5px solid #2c6e9e;
+        }
+        .folio-counter span {
+            font-weight: 800;
+            font-size: 1.8rem;
+            color: #1e5a6e;
+        }
+        .warning {
+            background: #fff1e0;
+            color: #a85d00;
+            font-size: 0.75rem;
+            padding: 8px;
+            border-radius: 20px;
+            margin-bottom: 16px;
+        }
+        .section-card {
+            background: #f9fbfd;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 24px;
+            border: 1px solid #e2edf2;
+        }
+        .section-title {
+            font-weight: 700;
+            font-size: 0.9rem;
+            color: #1e5a7a;
+            text-transform: uppercase;
+            margin-bottom: 14px;
+            border-bottom: 1px solid #cbdde9;
+            padding-bottom: 6px;
+        }
+        .control-group {
+            margin-bottom: 18px;
+        }
+        .control-group label {
+            display: block;
+            font-weight: 600;
+            font-size: 0.75rem;
+            color: #2c5a74;
+            margin-bottom: 4px;
+            text-transform: uppercase;
+        }
+        .control-group input, .control-group select {
+            width: 100%;
+            padding: 10px 12px;
+            border-radius: 8px;
+            border: 1px solid #bdd4e2;
+            background: white;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+        }
+        .double-group {
+            display: flex;
+            gap: 12px;
+        }
+        button {
+            background: #2c6e9e;
+            border: none;
+            padding: 12px;
+            border-radius: 40px;
+            font-weight: bold;
+            color: white;
+            width: 100%;
+            margin-top: 12px;
+            cursor: pointer;
+        }
+        button.download {
+            background: #2c7a4d;
+        }
+        button.pdf-btn {
+            background: #6c3483;
+        }
+        button:disabled {
+            background: #a0bbcc;
+            cursor: not-allowed;
+        }
+        .canvas-zone {
+            background: white;
+            border-radius: 16px;
+            padding: 16px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            border: 1px solid #cfdfed;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            flex: 1;
+            min-width: 280px;
+        }
+        .upload-trigger {
+            background: #e9f0f5;
+            border: 1px solid #bdd4e2;
+            border-radius: 60px;
+            padding: 10px 20px;
+            margin-bottom: 20px;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 600;
+            color: #1e4a6e;
+            cursor: pointer;
+            font-size: 0.85rem;
+        }
+        canvas {
+            display: block;
+            max-width: 100%;
+            height: auto;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            background: #f0f2f5;
+        }
+        .info-help {
+            font-size: 0.7rem;
+            color: #2c6079;
+            margin-top: 14px;
+            text-align: center;
+        }
+        .logout-btn {
+            background: #5a626e;
+            margin-top: 8px;
+        }
+        @media (max-width: 780px) {
+            .controls-panel { width: 100%; }
+            .header h1 { font-size: 1.4rem; }
+        }
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+<div class="app-container" id="appContainer">
+    <!-- contenido principal (editor) inicialmente oculto -->
+    <div id="editorContent" style="display: none;">
+        <div class="header">
+            <h1>EDITOR DE PERMISO DIGITAL</h1>
+            <p>Sistema oficial de emisión | Control de folios restantes</p>
+        </div>
+        <div class="dashboard">
+            <div class="controls-panel">
+                <div class="folio-counter">
+                    <div style="font-size:0.8rem; font-weight:600;">FOLIOS DISPONIBLES</div>
+                    <span id="folioCountDisplay">0</span>
+                </div>
+                <div class="warning" id="warningMsg"></div>
+
+                <div class="section-card">
+                    <div class="control-group">
+                        <label>MARCA / LINEA</label>
+                        <input type="text" id="marca" value="NISSAN VERSA">
+                    </div>
+                    <div class="control-group">
+                        <label>MODELO (AÑO)</label>
+                        <input type="text" id="modelo" value="2024">
+                    </div>
+                    <div class="control-group">
+                        <label>COLOR (NEGRITA)</label>
+                        <input type="text" id="color" value="GRIS PLATA">
+                    </div>
+                    <div class="control-group">
+                        <label>SERIE / NIV</label>
+                        <input type="text" id="serie" value="3N1CN8FV6LL123456">
+                    </div>
+                    <div class="control-group">
+                        <label>NUMERO DE MOTOR</label>
+                        <input type="text" id="motor" value="HR16-789123X">
+                    </div>
+                    <div class="control-group">
+                        <label>FOLIO (5 DIGITOS / OFICIAL)</label>
+                        <input type="text" id="folio" maxlength="5" value="07284" style="text-align:center; font-weight:bold; color:#b22222;">
+                    </div>
+                </div>
+
+                <div class="section-card">
+                    <div class="section-title">FECHA DE EXPEDICION</div>
+                    <div class="double-group">
+                        <div class="control-group"><label>Dia</label><input type="number" id="expDia" min="1" max="31" value="15"></div>
+                        <div class="control-group"><label>Mes</label>
+                            <select id="expMes"><option value="ENE">ENE</option><option value="FEB">FEB</option><option value="MAR">MAR</option><option value="ABR" selected>ABR</option><option value="MAY">MAY</option><option value="JUN">JUN</option><option value="JUL">JUL</option><option value="AGO">AGO</option><option value="SEP">SEP</option><option value="OCT">OCT</option><option value="NOV">NOV</option><option value="DIC">DIC</option></select>
+                        </div>
+                        <div class="control-group"><label>Año</label><input type="number" id="expYear" min="2020" max="2035" value="2026"></div>
+                    </div>
+                </div>
+
+                <div class="section-card">
+                    <div class="section-title">FECHA DE VENCIMIENTO</div>
+                    <div class="double-group">
+                        <div class="control-group"><label>Dia</label><input type="number" id="venDia" min="1" max="31" value="14"></div>
+                        <div class="control-group"><label>Mes</label>
+                            <select id="venMes"><option value="ENE">ENE</option><option value="FEB">FEB</option><option value="MAR">MAR</option><option value="ABR" selected>ABR</option><option value="MAY">MAY</option><option value="JUN">JUN</option><option value="JUL">JUL</option><option value="AGO">AGO</option><option value="SEP">SEP</option><option value="OCT">OCT</option><option value="NOV">NOV</option><option value="DIC">DIC</option></select>
+                        </div>
+                        <div class="control-group"><label>Año</label><input type="number" id="venYear" min="2020" max="2035" value="2026"></div>
+                    </div>
+                </div>
+
+                <button id="refreshBtn">Actualizar vista previa</button>
+                <button id="downloadImgBtn" class="download">Guardar como PNG</button>
+                <button id="downloadPdfBtn" class="pdf-btn">Guardar como PDF oficial</button>
+                <button id="logoutBtn" class="logout-btn">Cerrar sesion</button>
+            </div>
+
+            <div class="canvas-zone">
+                <div class="upload-trigger" onclick="document.getElementById('imageUploader').click()">
+                    Cargar fondo del permiso (PNG / JPG)
+                    <input type="file" id="imageUploader" accept="image/*" style="display:none">
+                </div>
+                <canvas id="permitCanvas" style="max-width:100%; height:auto;"></canvas>
+                <div class="info-help">Los textos se superponen sobre la imagen. Cada descarga consume un folio.</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Pantalla de login -->
+<div id="loginScreen" class="login-overlay">
+    <div class="login-card">
+        <h2>Acceso restringido</h2>
+        <p>Sistema de emisión de permisos digitales</p>
+        <div class="input-group">
+            <label>USUARIO</label>
+            <input type="text" id="loginUser" placeholder="usuario" autocomplete="off">
+        </div>
+        <div class="input-group">
+            <label>CONTRASEÑA</label>
+            <input type="password" id="loginPass" placeholder="contraseña">
+        </div>
+        <button id="doLoginBtn" class="login-btn">Ingresar</button>
+        <div id="loginError" class="error-msg" style="display: none;">Credenciales invalidas o cuenta bloqueada</div>
+    </div>
+</div>
+
+<script>
+    // ================= CONFIGURACIÓN DE CREDENCIALES (EDITABLE) =================
+    const VALID_USER = "admin";
+    const VALID_PASS = "folio2026";
+    // ==========================================================================
+
+    // Claves para localStorage
+    const STORAGE_FOLIOS_KEY = "permiso_folios_restantes";
+    const STORAGE_BLOCKED_KEY = "permiso_cuenta_bloqueada";
+
+    // Configuración inicial: 10 folios disponibles (se puede cambiar)
+    const INITIAL_FOLIOS = 10;
+
+    // Estado global del editor
+    let currentFolios = 0;
+    let isAccountBlocked = false;
+    let isAuthenticated = false;
+
+    // Elementos DOM
+    const editorDiv = document.getElementById('editorContent');
+    const loginScreen = document.getElementById('loginScreen');
+    const loginErrorDiv = document.getElementById('loginError');
+    const folioCountSpan = document.getElementById('folioCountDisplay');
+    const warningMsgDiv = document.getElementById('warningMsg');
+    const downloadPngBtn = document.getElementById('downloadImgBtn');
+    const downloadPdfBtn = document.getElementById('downloadPdfBtn');
+    const refreshBtn = document.getElementById('refreshBtn');
+    const logoutBtn = document.getElementById('logoutBtn');
+
+    // Canvas e imagen
+    const canvas = document.getElementById('permitCanvas');
+    const ctx = canvas.getContext('2d');
+    const imageUploader = document.getElementById('imageUploader');
+    let img = new Image();
+    let imgLoaded = false;
+
+    // Campos de texto
+    const marcaInput = document.getElementById('marca');
+    const modeloInput = document.getElementById('modelo');
+    const colorInput = document.getElementById('color');
+    const serieInput = document.getElementById('serie');
+    const motorInput = document.getElementById('motor');
+    const folioInput = document.getElementById('folio');
+    const expDia = document.getElementById('expDia');
+    const expMes = document.getElementById('expMes');
+    const expYear = document.getElementById('expYear');
+    const venDia = document.getElementById('venDia');
+    const venMes = document.getElementById('venMes');
+    const venYear = document.getElementById('venYear');
+
+    // Coordenadas fijas (basadas en imagen original)
+    const COORDS = {
+        marca:   { x: 235, y: 280 },
+        modelo:  { x: 235, y: 330 },
+        color:   { x: 235, y: 375 },
+        serie:   { x: 235, y: 422 },
+        motor:   { x: 235, y: 463 },
+        folio:   { x: 853, y: 103 },
+        fechaExp: { x: 365, y: 529 },
+        fechaVen: { x: 865, y: 529 }
+    };
+
+    // ---------- Persistencia: cargar estado de folios y bloqueo ----------
+    function loadFoliosAndBlockStatus() {
+        const storedFolios = localStorage.getItem(STORAGE_FOLIOS_KEY);
+        const storedBlocked = localStorage.getItem(STORAGE_BLOCKED_KEY);
+        if (storedFolios !== null) {
+            currentFolios = parseInt(storedFolios, 10);
+        } else {
+            currentFolios = INITIAL_FOLIOS;
+            localStorage.setItem(STORAGE_FOLIOS_KEY, currentFolios);
+        }
+        if (storedBlocked === "true") {
+            isAccountBlocked = true;
+        } else {
+            isAccountBlocked = false;
+        }
+        // Si los folios llegaron a 0, bloqueamos automáticamente
+        if (currentFolios <= 0 && !isAccountBlocked) {
+            isAccountBlocked = true;
+            localStorage.setItem(STORAGE_BLOCKED_KEY, "true");
+            localStorage.setItem(STORAGE_FOLIOS_KEY, 0);
+            currentFolios = 0;
+        }
+        // Sincronizar guardado en caso de inconsistencia
+        if (currentFolios < 0) currentFolios = 0;
+        localStorage.setItem(STORAGE_FOLIOS_KEY, currentFolios);
+    }
+
+    function saveFolios() {
+        localStorage.setItem(STORAGE_FOLIOS_KEY, currentFolios);
+        if (currentFolios <= 0) {
+            isAccountBlocked = true;
+            localStorage.setItem(STORAGE_BLOCKED_KEY, "true");
+        } else {
+            // si hay folios > 0 y estaba bloqueado por error, desbloquear (solo si se reinician desde código)
+            if (isAccountBlocked && currentFolios > 0) {
+                isAccountBlocked = false;
+                localStorage.setItem(STORAGE_BLOCKED_KEY, "false");
+            }
+        }
+        updateFolioUI();
+    }
+
+    function updateFolioUI() {
+        if (folioCountSpan) folioCountSpan.innerText = currentFolios;
+        if (warningMsgDiv) {
+            if (currentFolios <= 0) {
+                warningMsgDiv.innerHTML = "ALERTA: No quedan folios disponibles. Cuenta bloqueada. Contacte al administrador.";
+                warningMsgDiv.style.background = "#f8d7da";
+                warningMsgDiv.style.color = "#721c24";
+            } else {
+                warningMsgDiv.innerHTML = `Folios restantes: ${currentFolios}. Cada descarga (PNG o PDF) consume 1 folio.`;
+                warningMsgDiv.style.background = "#e9f5ef";
+                warningMsgDiv.style.color = "#155724";
+            }
+        }
+        // habilitar/deshabilitar botones de descarga según disponibilidad
+        if (downloadPngBtn && downloadPdfBtn) {
+            const disable = (currentFolios <= 0);
+            downloadPngBtn.disabled = disable;
+            downloadPdfBtn.disabled = disable;
+        }
+    }
+
+    // decrementar folios y verificar bloqueo
+    function consumeFolio() {
+        if (currentFolios <= 0) {
+            isAccountBlocked = true;
+            localStorage.setItem(STORAGE_BLOCKED_KEY, "true");
+            updateFolioUI();
+            return false;
+        }
+        currentFolios--;
+        saveFolios();
+        updateFolioUI();
+        return true;
+    }
+
+    // ---------- Funciones de dibujo del permiso (idénticas a versión estable) ----------
+    function formatDate(day, monthAbbr, year) {
+        let dayStr = String(parseInt(day)).padStart(2, '0');
+        return `${dayStr} ${monthAbbr.toUpperCase()} ${year}`;
+    }
+
+    function drawFullCanvas() {
+        if (!imgLoaded) {
+            ctx.fillStyle = '#eef2f5';
+            ctx.fillRect(0, 0, canvas.width || 800, canvas.height || 600);
+            ctx.fillStyle = '#2c5a74';
+            ctx.font = 'bold 18px "Segoe UI", system-ui';
+            ctx.fillText("Cargue la imagen del permiso digital", 60, 150);
+            ctx.font = '14px monospace';
+            ctx.fillStyle = '#4f6f8a';
+            ctx.fillText("Seleccione el archivo con el formato de fondo", 80, 230);
+            return;
+        }
+        canvas.width = img.width;
+        canvas.height = img.height;
+        ctx.drawImage(img, 0, 0, img.width, img.height);
+        ctx.font = "bold 22px 'Courier New', monospace";
+        ctx.fillStyle = "#000000";
+        ctx.fillText(marcaInput.value.toUpperCase(), COORDS.marca.x, COORDS.marca.y);
+        ctx.fillText(modeloInput.value, COORDS.modelo.x, COORDS.modelo.y);
+        ctx.font = "bold 22px 'Courier New', monospace";
+        ctx.fillStyle = "#000000";
+        ctx.fillText(colorInput.value.toUpperCase(), COORDS.color.x, COORDS.color.y);
+        ctx.fillText(serieInput.value.toUpperCase(), COORDS.serie.x, COORDS.serie.y);
+        ctx.fillText(motorInput.value.toUpperCase(), COORDS.motor.x, COORDS.motor.y);
+
+        ctx.font = "bold 34px 'Courier New', monospace";
+        ctx.fillStyle = "#cc0000";
+        let folioRaw = folioInput.value.trim();
+        let folioNum = folioRaw.padStart(5, '0').slice(0, 5);
+        ctx.fillText(folioNum, COORDS.folio.x, COORDS.folio.y);
+
+        ctx.font = "bold 21px 'Courier New', monospace";
+        ctx.fillStyle = "#000000";
+        let expDateStr = formatDate(expDia.value, expMes.value, expYear.value);
+        let venDateStr = formatDate(venDia.value, venMes.value, venYear.value);
+        ctx.fillText(expDateStr, COORDS.fechaExp.x, COORDS.fechaExp.y);
+        ctx.fillText(venDateStr, COORDS.fechaVen.x, COORDS.fechaVen.y);
+    }
+
+    function refreshCanvas() {
+        if (imgLoaded) drawFullCanvas();
+    }
+
+    // Carga de imagen
+    imageUploader.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+            img = new Image();
+            img.onload = () => {
+                imgLoaded = true;
+                canvas.width = img.width;
+                canvas.height = img.height;
+                drawFullCanvas();
+            };
+            img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+    });
+
+    // Actualización dinámica de campos
+    const allDynamicInputs = [marcaInput, modeloInput, colorInput, serieInput, motorInput, folioInput,
+                              expDia, expMes, expYear, venDia, venMes, venYear];
+    function bindEditorUpdates() {
+        allDynamicInputs.forEach(input => {
+            if (input) {
+                input.addEventListener('input', () => { if (imgLoaded && isAuthenticated && currentFolios > 0) refreshCanvas(); });
+                input.addEventListener('change', () => { if (imgLoaded && isAuthenticated && currentFolios > 0) refreshCanvas(); });
+            }
+        });
+        if (refreshBtn) {
+            refreshBtn.addEventListener('click', () => { if (imgLoaded && isAuthenticated) refreshCanvas(); });
+        }
+    }
+
+    // ---------- Descarga con consumo de folio ----------
+    async function handleDownload(actionType) {
+        if (!isAuthenticated) { alert("Sesion no iniciada."); return false; }
+        if (currentFolios <= 0) {
+            alert("No hay folios disponibles. Cuenta bloqueada.");
+            return false;
+        }
+        if (!imgLoaded) {
+            alert("Primero cargue la imagen de fondo del permiso.");
+            return false;
+        }
+        refreshCanvas(); // actualizar último estado
+
+        // consumir folio antes de generar la descarga (para evitar pérdida)
+        if (!consumeFolio()) {
+            alert("No se pudo consumir folio, cuenta bloqueada.");
+            return false;
+        }
+
+        if (actionType === 'png') {
+            const link = document.createElement('a');
+            link.download = 'permiso_oficial.png';
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+        } else if (actionType === 'pdf') {
+            const canvasDataURL = canvas.toDataURL('image/jpeg', 1.0);
+            const { jsPDF } = window.jspdf;
+            const imgWidth = canvas.width;
+            const imgHeight = canvas.height;
+            const orientation = imgWidth > imgHeight ? 'landscape' : 'portrait';
+            const pdf = new jsPDF({ unit: 'px', format: [imgWidth, imgHeight], orientation: orientation });
+            pdf.addImage(canvasDataURL, 'JPEG', 0, 0, imgWidth, imgHeight, undefined, 'FAST');
+            pdf.save(`Permiso_Digital_${new Date().toISOString().slice(0,19)}.pdf`);
+        }
+        return true;
+    }
+
+    // eventos de descarga
+    if (downloadPngBtn) downloadPngBtn.addEventListener('click', () => handleDownload('png'));
+    if (downloadPdfBtn) downloadPdfBtn.addEventListener('click', () => handleDownload('pdf'));
+
+    // ---------- Sistema de login con verificación de bloqueo ----------
+    function performLogin() {
+        const user = document.getElementById('loginUser').value.trim();
+        const pass = document.getElementById('loginPass').value.trim();
+        loginErrorDiv.style.display = 'none';
+
+        // Verificar credenciales
+        if (user !== VALID_USER || pass !== VALID_PASS) {
+            loginErrorDiv.innerText = "Usuario o contraseña incorrectos.";
+            loginErrorDiv.style.display = 'block';
+            return;
+        }
+        // Verificar si la cuenta está bloqueada (folios = 0)
+        if (isAccountBlocked || currentFolios <= 0) {
+            loginErrorDiv.innerText = "CUENTA BLOQUEADA: No quedan folios disponibles. Contacte al administrador.";
+            loginErrorDiv.style.display = 'block';
+            return;
+        }
+        // Login exitoso
+        isAuthenticated = true;
+        loginScreen.style.display = 'none';
+        editorDiv.style.display = 'block';
+        updateFolioUI();
+        // Intentar cargar imagen si ya había una (por si acaso)
+        if (imgLoaded) refreshCanvas();
+        else drawInitialPlaceholder();
+    }
+
+    function logout() {
+        isAuthenticated = false;
+        editorDiv.style.display = 'none';
+        loginScreen.style.display = 'flex';
+        // limpiar campos de login
+        document.getElementById('loginUser').value = '';
+        document.getElementById('loginPass').value = '';
+        loginErrorDiv.style.display = 'none';
+        imgLoaded = false;
+        drawInitialPlaceholder();
+    }
+
+    function drawInitialPlaceholder() {
+        ctx.fillStyle = '#f2f6f9';
+        ctx.fillRect(0, 0, 900, 600);
+        ctx.fillStyle = '#1e4a6e';
+        ctx.font = 'bold 20px "Segoe UI", sans-serif';
+        ctx.fillText("Editor de Permiso Digital", 70, 120);
+        ctx.font = '15px monospace';
+        ctx.fillStyle = '#2c6079';
+        ctx.fillText("Inicie sesion para acceder al editor", 80, 200);
+    }
+
+    // inicialización
+    function init() {
+        loadFoliosAndBlockStatus();
+        bindEditorUpdates();
+        document.getElementById('doLoginBtn').addEventListener('click', performLogin);
+        if (logoutBtn) logoutBtn.addEventListener('click', logout);
+        // Placeholder inicial
+        drawInitialPlaceholder();
+        // Si alguien ya estaba logueado por error no, forzamos mostrar login
+        isAuthenticated = false;
+        editorDiv.style.display = 'none';
+        loginScreen.style.display = 'flex';
+    }
+
+    init();
+</script>
+</body>
+</html>
